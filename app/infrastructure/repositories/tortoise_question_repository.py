@@ -1,5 +1,6 @@
-from typing import Any
+from tortoise.backends.base.client import BaseDBAsyncClient
 
+from app.application.ports.question_repository import QuestionRepository
 from app.domain.question.entities import Question, QuestionStatus
 from app.infrastructure.database.models.question import QuestionRecord
 
@@ -17,7 +18,7 @@ def to_domain(record: QuestionRecord) -> Question:
     )
 
 
-class TortoiseQuestionRepository:
+class TortoiseQuestionRepository(QuestionRepository):
     """
     پیاده‌سازی درگاه مخزن با Tortoise ORM.
 
@@ -25,7 +26,7 @@ class TortoiseQuestionRepository:
     در همان تراکنش اجرا شوند.
     """
 
-    def __init__(self, connection: Any) -> None:
+    def __init__(self, connection: BaseDBAsyncClient) -> None:
         self._connection = connection
 
     async def get(self, question_id: int) -> Question | None:

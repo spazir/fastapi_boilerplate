@@ -1,19 +1,31 @@
+from abc import ABC, abstractmethod
 from types import TracebackType
-from typing import Protocol
+from typing import Self
 
 from app.application.ports.question_repository import QuestionRepository
 
 
-class UnitOfWork(Protocol):
+class UnitOfWork(ABC):
     """قرارداد مرز تراکنش و دسترسی به مخزن‌ها."""
 
-    questions: QuestionRepository
+    @property
+    @abstractmethod
+    def questions(self) -> QuestionRepository:
+        raise NotImplementedError
 
-    async def __aenter__(self) -> "UnitOfWork": ...
+    @abstractmethod
+    async def __aenter__(self) -> Self:
+        raise NotImplementedError
+
+    @abstractmethod
     async def __aexit__(
         self,
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
         traceback: TracebackType | None,
-    ) -> bool | None: ...
-    async def commit(self) -> None: ...
+    ) -> bool | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def commit(self) -> None:
+        raise NotImplementedError

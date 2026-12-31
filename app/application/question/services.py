@@ -1,9 +1,9 @@
 from collections.abc import Callable
 
-from app.application.question.dto import CreateQuestion, QuestionView
 from app.application.ports.unit_of_work import UnitOfWork
+from app.application.question.dto import CreateQuestion, QuestionView
+from app.application.question.exceptions import QuestionNotFound
 from app.domain.question.entities import Question
-from app.domain.shared.exceptions import QuestionNotFound
 
 
 def _to_view(question: Question) -> QuestionView:

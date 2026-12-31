@@ -1,12 +1,16 @@
+from typing import Self
+
 import pytest
 
+from app.application.ports.question_repository import QuestionRepository
+from app.application.ports.unit_of_work import UnitOfWork
 from app.application.question.dto import CreateQuestion
+from app.application.question.exceptions import QuestionNotFound
 from app.application.question.services import QuestionService
 from app.domain.question.entities import Question, QuestionStatus
-from app.domain.shared.exceptions import QuestionNotFound
 
 
-class FakeRepository:
+class FakeRepository(QuestionRepository):
     """جایگزین درون‌حافظه‌ای مخزن برای تست سریع منطق کاربردی."""
 
     def __init__(self):
@@ -26,12 +30,16 @@ class FakeRepository:
         self.items[question.id] = question
 
 
-class FakeUnitOfWork:
-    def __init__(self, repository):
-        self.questions = repository
+class FakeUnitOfWork(UnitOfWork):
+    def __init__(self, repository: FakeRepository) -> None:
+        self._questions = repository
         self.committed = False
 
-    async def __aenter__(self):
+    @property
+    def questions(self) -> FakeRepository:
+        return self._questions
+
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, exc_type, exc, tb):
@@ -43,16 +51,17 @@ class FakeUnitOfWork:
 
 @pytest.fixture
 def service():
-    repository = FakeRepository()
-    return QuestionService(lambda: FakeUnitOfWork(repository)), repository
+    uow = FakeUnitOfWork(FakeRepository())
+    return QuestionService(lambda: uow), uow
 
 
 @pytest.mark.asyncio
 async def test_service_creates_question_and_commits(service):
-    app_service, repository = service
+    app_service, uow = service
     result = await app_service.create(CreateQuestion("عنوان سؤال", "متن کامل سؤال"))
     assert result.id == 1
-    assert repository.items[1].status is QuestionStatus.PENDING
+    assert uow.questions.items[1].status is QuestionStatus.PENDING
+    assert uow.committed
 
 
 @pytest.mark.asyncio

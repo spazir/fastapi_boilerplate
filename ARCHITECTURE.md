@@ -39,7 +39,8 @@ Domain به هیچ‌یک از لایه‌های بیرونی وابسته نی�
 
 - `services.py`: ترتیب خواندن، اجرای رفتار دامنه، ذخیره‌سازی و commit.
 - `dto.py`: قرارداد داده‌ای ورودی و خروجی موردهای استفاده.
-- `ports/`: قراردادهایی که Application برای کار با بیرون نیاز دارد.
+- `exceptions.py`: خطاهای مورد استفاده مانند `QuestionNotFound`.
+- `ports/`: کلاس‌های پایهٔ انتزاعی برای قرارداد مخزن و مرز تراکنش.
 
 Service Layer جای منطق دامنه نیست. سرویس می‌گوید چه گام‌هایی برای انجام یک
 Use Case اجرا شوند؛ Entity می‌گوید چه تغییر وضعیتی از نظر کسب‌وکار معتبر است.
@@ -56,12 +57,14 @@ Use Case اجرا شوند؛ Entity می‌گوید چه تغییر وضعیتی
 ### `app/presentation`
 
 مرز HTTP است: اعتبارسنجی ورودی، تبدیل درخواست به فرمان Application و تبدیل
-نتیجه به پاسخ HTTP. این لایه نباید قوانین تأیید/رد سؤال را خودش اجرا کند.
+نتیجه به پاسخ HTTP. `api/exception_handlers.py` خطاهای Application و Domain را
+به پاسخ HTTP تبدیل می‌کند.
 
 ### `app/dependencies`
 
 نقطه ترکیب وابستگی‌ها (Composition Root) است؛ جایی که پیاده‌سازی واقعی
-Repository و Unit of Work به سرویس تزریق می‌شود.
+Unit of Work به سرویس تزریق می‌شود. `app/main.py` روترها، handlerها و چرخهٔ عمر
+دیتابیس را در `create_app()` به برنامه وصل می‌کند.
 
 ## ۳. Domain Model، ORM Model و DTO
 
@@ -99,8 +102,9 @@ Router تنها پروتکل HTTP را مدیریت می‌کند. Repository ت
 Repository مجموعه‌ای از اشیای دامنه را مانند یک مجموعه قابل جست‌وجو نمایش
 می‌دهد و جزئیات Query را پنهان می‌کند.
 
-`QuestionRepository` یک Protocol است؛ بنابراین Service به قرارداد وابسته است،
-نه `TortoiseQuestionRepository`.
+`QuestionRepository` یک کلاس پایهٔ انتزاعی (`ABC`) است. سرویس از این قرارداد
+از طریق `uow.questions` استفاده می‌کند. `TortoiseQuestionRepository` و
+`FakeRepository` هر دو متدهای `get`، `add` و `save` را پیاده‌سازی می‌کنند.
 
 در پیاده‌سازی Tortoise:
 
@@ -139,12 +143,16 @@ UoW باید از اتصال تراکنشی یکسان استفاده کنند؛
 Dependency Inversion Principle می‌گوید منطق سطح بالا نباید به جزئیات سطح پایین
 وابسته باشد؛ هر دو باید به abstraction وابسته باشند.
 
-- abstraction: `QuestionRepository` و `UnitOfWork`
+- قراردادها: `QuestionRepository` و `UnitOfWork` با `ABC` و `@abstractmethod`
 - detail: `TortoiseQuestionRepository` و `TortoiseUnitOfWork`
 - injection: ساخت `QuestionService` با factory در `get_question_service`
 
 FastAPI `Depends` مکانیزم تزریق وابستگی در مرز Presentation است. این مکانیزم
 جایگزین طراحی صحیح قراردادها نیست؛ فقط ساخت و تحویل وابستگی را مدیریت می‌کند.
+
+پایتون ساخت نمونه از زیرکلاسی را که یکی از اعضای انتزاعی را پیاده‌سازی نکرده
+باشد با `TypeError` متوقف می‌کند. `UnitOfWork.questions` هم یک property انتزاعی
+است و پیاده‌سازی واقعی و Fake مخزن را از همین مسیر در اختیار سرویس می‌گذارند.
 
 ## ۸. Fake و تست‌پذیری
 
@@ -250,8 +258,6 @@ Foreign Key به معنی یک Aggregate بودن نیست.
   بیشتر می‌شود که قواعد دامنه، چند ورودی یا تست‌پذیری مستقل اهمیت داشته باشند.
 - Event Bus، Domain Events و Outbox در این نمونه پیاده‌سازی نشده‌اند؛ موضوع
   فصل هشتم‌اند و نباید بدون نیاز واقعی به این اسکلت تحمیل شوند.
-- این نمونه از Protocol استفاده می‌کند، نه ABC؛ برای قراردادهای رفتاری سبک،
-  Protocol اغلب انعطاف بیشتری دارد.
 - Repository به‌جای برگرداندن ORM Model، Domain Model برمی‌گرداند تا مرز
   زیرساخت حفظ شود.
 - تراکنش در لایه Infrastructure پیاده‌سازی می‌شود، اما قرارداد آن در

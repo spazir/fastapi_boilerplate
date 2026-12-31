@@ -3,6 +3,9 @@
 این مخزن یک نمونه آموزشی برای جداسازی Domain، Application، Infrastructure و
 Presentation با محوریت Service Layer است.
 
+قراردادهای Repository و Unit of Work به‌صورت `ABC` در Application تعریف شده‌اند.
+جزئیات اتصال لایه‌ها در [راهنمای معماری](ARCHITECTURE.md) آمده است.
+
 ## اجرا
 
 ```bash

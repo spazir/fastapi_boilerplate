@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from app.domain.question.exceptions import EmptyRejectionReason, InvalidQuestionTransition
@@ -38,7 +38,7 @@ class Question:
             )
         self.status = QuestionStatus.APPROVED
         self.rejection_reason = None
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def reject(self, reason: str) -> None:
         """سؤال را با دلیل معتبر رد می‌کند."""
@@ -51,4 +51,4 @@ class Question:
             )
         self.status = QuestionStatus.REJECTED
         self.rejection_reason = normalized_reason
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
